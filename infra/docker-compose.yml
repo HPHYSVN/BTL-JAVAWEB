@@ -1,0 +1,95 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-product_db}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: local-docker
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: services/auth-service/Dockerfile
+    environment:
+      SERVER_PORT: 8081
+      SPRING_PROFILES_ACTIVE: local-docker
+      DB_NAME: ${AUTH_DB:-auth_db}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+    depends_on:
+      - mysql
+
+  user-service:
+    build:
+      context: ..
+      dockerfile: services/user-service/Dockerfile
+    environment:
+      SERVER_PORT: 8082
+      SPRING_PROFILES_ACTIVE: local-docker
+      DB_NAME: ${USER_DB:-user_db}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+    depends_on:
+      - mysql
+
+  product-service:
+    build:
+      context: ..
+      dockerfile: services/product-service/Dockerfile
+    environment:
+      SERVER_PORT: 8083
+      SPRING_PROFILES_ACTIVE: local-docker
+      DB_NAME: ${PRODUCT_DB:-product_db}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+    depends_on:
+      - mysql
+
+  order-service:
+    build:
+      context: ..
+      dockerfile: services/order-service/Dockerfile
+    environment:
+      SERVER_PORT: 8084
+      SPRING_PROFILES_ACTIVE: local-docker
+      DB_NAME: ${ORDER_DB:-order_db}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+    depends_on:
+      - mysql
+
+  payment-service:
+    build:
+      context: ..
+      dockerfile: services/payment-service/Dockerfile
+    environment:
+      SERVER_PORT: 8085
+      SPRING_PROFILES_ACTIVE: local-docker
+      DB_NAME: ${PAYMENT_DB:-payment_db}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
